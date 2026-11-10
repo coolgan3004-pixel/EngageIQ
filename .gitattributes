@@ -1,0 +1,10 @@
+# Normalise line endings in the repository (LF); Windows checkouts may still use CRLF locally.
+* text=auto
+
+# Binary files - never touch.
+*.xlsx binary
+*.xls binary
+*.zip binary
+*.png binary
+*.ico binary
+*.db binary

@@ -1,0 +1,8 @@
+node_modules
+.next
+out
+.env*
+!.env.local.example
+*.tsbuildinfo
+next-env.d.ts
+AGENTS.md

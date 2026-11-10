@@ -33,6 +33,7 @@ from app.domain.problem import InvalidTransition, Problem
 from app.domain.scorecard import Rag, Track
 from app.infrastructure.config.data_source import SourceMode
 from app.infrastructure.config.portfolio import PortfolioConfigRepository
+from app.infrastructure.config.settings import get_settings
 from app.infrastructure.files.upload_store import UploadError
 from app.presentation.api.security import IDENTITY_HEADER, InvalidIdentity, verify_identity
 from app.presentation.api.presenters import (
@@ -46,7 +47,9 @@ from app.presentation.api.presenters import (
     sprint_history_json,
 )
 
-app = FastAPI(title="EngageIQ API", version="2.0.0")
+_DOCS = get_settings().api_docs  # off by default: the hosted API URL is public
+app = FastAPI(title="EngageIQ API", version="2.0.0", docs_url="/docs" if _DOCS else None,
+              redoc_url=None, openapi_url="/openapi.json" if _DOCS else None)
 _LOCAL = {"127.0.0.1", "::1", "localhost", "testclient"}
 _container_lock = threading.Lock()
 

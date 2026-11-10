@@ -48,6 +48,8 @@ class Settings(BaseSettings):
     sync_timezone: str = "Asia/Kolkata"
 
     api_key: SecretStr | None = None
+    # Interactive API docs (/docs, /openapi.json). Keep off on a hosted server.
+    api_docs: bool = False
 
     # --- Access control. People sign in in the dashboard with their e-mail + password (stored in
     # this app's own database as scrypt hashes); admins grant access in "Users & access". The

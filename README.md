@@ -252,6 +252,20 @@ See [docs/architecture.md](docs/architecture.md) and, for hosting,
 cd web; npm run typecheck; npm run dev        # UI on http://localhost:3000 with hot reload
 ```
 
+Set `ENGAGEIQ_API_DOCS=true` in `.env` to browse the API at http://127.0.0.1:8000/docs. It is off
+by default, because a hosted API URL is public.
+
+GitHub Actions ([.github/workflows/ci.yml](.github/workflows/ci.yml)) runs on every push to `main`
+and on pull requests:
+- backend: mypy and pytest;
+- dashboard: standalone production build (the same build that is deployed to Azure) and the
+  TypeScript type check.
+
+Dependabot proposes dependency updates weekly.
+
+The dashboard sends security headers on every response: no framing, `nosniff`, a strict referrer
+policy, and HSTS over https.
+
 `docker compose up` runs the API, the dashboard, the scheduler worker and PostgreSQL. A laptop's
 OneDrive folder isn't reachable from the containers. Either mount the synced folder through
 `ONEDRIVE_HOST_PATH` or upload a ZIP from the dashboard. The data-source choice and the uploads

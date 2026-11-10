@@ -54,7 +54,7 @@ rules:
     policy:
       contact_role: assignee
       respond_within_working_days: 1
-      action: "Check progress with {contact}; ask for a status update in Jira or the metrics sheet."
+      action: "Check progress with {contact}; ask for a status update in the sprint metrics workbook."
       questions:
         - "Is this still being actively worked on?"
         - "Is there a hidden blocker or unclear requirement?"
@@ -159,7 +159,7 @@ rules:
     policy:
       contact_role: project_lead
       respond_within_working_days: 0
-      action: "Ask {contact} to update the sprint metrics workbook (or connect Jira) for the current sprint."
+      action: "Ask {contact} to update the sprint metrics workbook for the current sprint."
       questions:
         - "What is the current sprint and its committed scope?"
         - "When will the sprint metrics sheet be updated?"
