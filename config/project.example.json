@@ -1,0 +1,24 @@
+{
+  "projectName": "Example Project",
+  "folder": "Example Project",
+  "code": "EXP",
+  "businessPriority": 1,
+  "deliveryManager": "Firstname Lastname",
+  "techLead": "Firstname Lastname",
+  "healthRules": {
+    "maxBouncebackCount": 5,
+    "maxCRCCount": 10,
+    "minimumAttendance": 85,
+    "minimumSprintProgress": 70
+  },
+  "capacityPointsPerPerson": 13,
+  "team": [
+    {"name": "Asha Kumar", "key": "asha", "email": "asha.kumar@example.com", "aliases": ["Asha"], "role": "Developer", "critical": true},
+    {"name": "Ravi Shankar", "key": "ravi", "email": "ravi.shankar@example.com", "aliases": ["Ravi"], "role": "QA"},
+    {"name": "Former Member", "key": "former", "role": "Developer (former)", "expectedInStandup": false},
+    {"name": "Client PO", "role": "Client", "expectedInStandup": false}
+  ],
+  "rules": {
+    "R08": {"params": {"consecutive_days": 3}}
+  }
+}

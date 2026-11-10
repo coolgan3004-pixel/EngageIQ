@@ -1,0 +1,27 @@
+.venv/
+__pycache__/
+*.pyc
+.mypy_cache/
+.pytest_cache/
+.env
+data/database/*
+data/logs/*
+data/source_archive/*
+!data/**/.gitkeep
+*.db
+*.db-wal
+*.db-shm
+
+web/node_modules/
+web/.next/
+web/.env.local
+data/uploads/
+data/data_source.json
+
+# Build / tool output
+*.egg-info/
+.ruff_cache/
+
+# Real per-project settings (team names, e-mails, client details) stay on this machine.
+# Template: config/project.example.json -> copy to config/projects/<Folder>.json
+config/projects/*.json

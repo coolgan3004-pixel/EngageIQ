@@ -1,0 +1,55 @@
+# Production-style deployment: API + dashboard + worker + PostgreSQL.
+# NOTE: a OneDrive folder on your laptop is NOT reachable from these containers. Mount a synced
+# OneDrive folder read-only via ONEDRIVE_HOST_PATH, use Microsoft Graph (graph:// paths), or upload
+# a ZIP from the dashboard (Settings -> Data source). The data source choice and uploads live in the
+# shared "appdata" volume so the API and the scheduler worker see the same projects.
+x-app: &app
+  build: {context: ., dockerfile: docker/Dockerfile}
+  env_file: .env
+  environment:
+    ENGAGEIQ_DATABASE_URL: postgresql+psycopg://engageiq:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}@db:5432/engageiq
+    ENGAGEIQ_ONEDRIVE_ROOT: /data/onedrive
+  volumes:
+    - ./config:/srv/engageiq/config:ro
+    - ${ONEDRIVE_HOST_PATH:-./data/source_archive}:/data/onedrive:ro
+    - appdata:/srv/engageiq/data
+  depends_on:
+    db: {condition: service_healthy}
+  restart: unless-stopped
+
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: engageiq
+      POSTGRES_USER: engageiq
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U engageiq"]
+      interval: 5s
+      retries: 10
+    restart: unless-stopped
+
+  api:
+    <<: *app
+    command: ["sh", "-c", "alembic upgrade head && uvicorn app.presentation.api.main:app --host 0.0.0.0 --port 8000"]
+    ports: ["127.0.0.1:8000:8000"]
+
+  dashboard:
+    build: {context: ./web, dockerfile: ../docker/web.Dockerfile}
+    env_file: ./web/.env.local        # sign-in settings (AUTH_*), identity secret, API key
+    environment:
+      ENGAGEIQ_API_URL: http://api:8000
+    ports: ["127.0.0.1:3000:3000"]
+    depends_on: [api]
+    restart: unless-stopped
+
+  worker:
+    <<: *app
+    command: ["python", "-m", "app.worker.scheduler"]
+    depends_on: [api]
+
+volumes:
+  pgdata:
+  appdata:

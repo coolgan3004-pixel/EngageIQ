@@ -1,0 +1,34 @@
+# EngageIQ portfolio settings - applies to every auto-discovered project.
+# Every sub-folder of ENGAGEIQ_ONEDRIVE_ROOT with a sprint metrics workbook (or MOM folder) is a
+# project. Per-project overrides: config/projects/<Folder>.json (or Configuration.json inside the
+# project's OneDrive folder - read-only; the local file wins).
+account: GP
+timezone: Asia/Kolkata
+working_days: [Mon, Tue, Wed, Thu, Fri]
+holidays: []                          # portfolio-wide, e.g. [2026-12-25]
+
+# Folders under the root that are not projects.
+exclude_folders: [Archive, Testing, Automation Weekly Update]
+
+workbook_patterns: ["* - Sprint Metrics.xlsx"]
+qa_workbook_patterns: ["*_QA_Sprint_Metrics_Capture.xlsx"]
+mom_folders: [MOM-Transcript, MOM]    # first existing sub-folder is used
+mom_patterns: ["*.txt"]               # extension-less files there are stale copies
+mom_lookback_days: 30
+project_config_file: Configuration.json
+
+# Default thresholds (spec names). Override per project under "healthRules".
+health_rules:
+  maxBouncebackCount: 5        # story bouncebacks per sprint
+  maxCRCCount: 10              # code review comments per sprint (peer + onsite + client)
+  maxExternalDefects: 0        # client-found defects per sprint
+  maxReviewDays: 3             # average PR created -> approved
+  minimumAttendance: 85        # % of standup team attending
+  minimumSprintProgress: 70    # % done expected by the last day of the sprint
+  maxLeavePct: 20              # % of team on leave today before it is red
+  missedStandupStreak: 2       # consecutive "missed" standups before flagging a person
+  longAbsenceDays: 3           # consecutive standups away before "long absence"
+  amberGapPct: 10              # progress behind plan (percentage points) -> amber
+  redGapPct: 25                #                                          -> red
+  weights: {commitment: 40, delivery: 35, resource: 25}
+  bands: {excellent: 90, healthy: 75, atRisk: 60}

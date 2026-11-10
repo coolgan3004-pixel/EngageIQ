@@ -1,0 +1,363 @@
+# EngageIQ alert rules (no AI - deterministic, explainable).
+# - Thresholds (params), priority and enabled flags are editable here without code changes.
+# - Project-specific overrides: config/projects/<Folder>.json under "rules".
+# - Health-score thresholds (CRC, bouncebacks, attendance ...) live in config/portfolio.yaml
+#   "health_rules" and per-project "healthRules"; R18-R23 alert when those turn red.
+# - `policy` is management policy: who to contact, what to ask, how fast to respond.
+#   Templates can use {contact}, {project}, {title} and any metric a rule emits
+#   (e.g. {person}, {days}, {item}, {sprint}, {value}). P1 problems are always due today.
+version: 1
+
+rules:
+  R01:
+    priority: P2
+    version: "1.0"
+    params: {tolerance_pct: 20, min_elapsed_pct: 30, testing_credit: 0.5, critical_remaining_days: 2}
+    policy:
+      contact_role: tech_lead
+      respond_within_working_days: 0
+      action: "Review the sprint plan with {contact}; agree what will be descoped or how the {gap_pct}% gap closes."
+      questions:
+        - "Which committed stories will not make it, and why?"
+        - "Is anything blocked or waiting on the client?"
+        - "What can be descoped or swarmed to protect the sprint goal?"
+        - "What is the revised completion forecast?"
+  R02:
+    priority: P1
+    version: "1.0"
+    params: {remaining_days_threshold: 2}
+    policy:
+      contact_role: tech_lead
+      respond_within_working_days: 0
+      action: "Confirm with {contact} which open items will reach testing before sprint end and inform the client PO of any slip."
+      questions:
+        - "Which of these items can realistically be tested before sprint end?"
+        - "Do we need to inform the client PO about a carryover?"
+        - "Is QA capacity available for late hand-offs?"
+  R03:
+    priority: P2
+    version: "1.0"
+    params: {min_working_days: 2, report_unknown_duration: true}
+    policy:
+      contact_role: assignee
+      respond_within_working_days: 0
+      action: "Find out who can unblock this and set a date; escalate to the client if the dependency is external."
+      questions:
+        - "What exactly is blocking the work and who owns the dependency?"
+        - "What has been tried so far and when was it escalated?"
+        - "Can someone else pick up other work in the meantime?"
+        - "What date will it be unblocked by?"
+  R04:
+    priority: P3
+    version: "1.0"
+    params: {min_working_days: 3, include_not_started: false}
+    policy:
+      contact_role: assignee
+      respond_within_working_days: 1
+      action: "Check progress with {contact}; ask for a status update in Jira or the metrics sheet."
+      questions:
+        - "Is this still being actively worked on?"
+        - "Is there a hidden blocker or unclear requirement?"
+        - "Is the status in the tracker up to date?"
+  R05:
+    priority: P2
+    version: "1.0"
+    params: {min_sprints: 2, critical_sprints: 3, include_stretch: false}
+    policy:
+      contact_role: tech_lead
+      respond_within_working_days: 1
+      action: "Schedule a discussion with {contact} on {item}: root cause and a firm revised commitment."
+      questions:
+        - "What prevented completion in the previous sprint(s)?"
+        - "Is there an unresolved dependency?"
+        - "Was the original estimate realistic? Should it be split?"
+        - "What is the revised delivery commitment?"
+  R06:
+    priority: P2
+    version: "1.0"
+    params: {threshold_pct: 15}
+    policy:
+      contact_role: project_lead
+      respond_within_working_days: 1
+      action: "Agree with {contact} and the client PO what comes out of the sprint for the added scope."
+      questions:
+        - "Who requested the added scope and was it traded off against existing commitment?"
+        - "Is the sprint goal still achievable?"
+  R07:
+    priority: P3
+    version: "1.0"
+    params: {min_items: 1}
+    policy:
+      contact_role: tech_lead
+      respond_within_working_days: 0
+      action: "Ask {contact} to assign owners to all committed items today."
+      questions:
+        - "Who will own these items?"
+        - "Were these items committed without capacity?"
+  R08:
+    priority: P2
+    version: "1.0"
+    params: {consecutive_days: 3, include_planned_leave: true, leave_priority: P3}
+    policy:
+      contact_role: project_lead
+      respond_within_working_days: 0
+      action: "Confirm with {contact} the expected return date for {person} and re-plan their {open_points} open points."
+      questions:
+        - "When is {person} expected back?"
+        - "Was this leave planned and reflected in sprint capacity?"
+        - "Who is covering {person}'s committed work?"
+  R09:
+    priority: P3
+    version: "1.0"
+    params: {lookback_working_days: 5, min_missing: 2, include_today: false}
+    policy:
+      contact_role: project_lead
+      respond_within_working_days: 1
+      action: "Ask {contact} to upload the missing standup MOMs to the OneDrive MOM folder."
+      questions:
+        - "Were standups held on these days?"
+        - "Who is responsible for publishing the MOM?"
+  R10:
+    priority: P2
+    version: "1.0"
+    params: {max_open_defects: 3, external_priority: P2}
+    policy:
+      contact_role: tech_lead
+      respond_within_working_days: 1
+      action: "Review open defects with {contact}; agree fix ETAs and root-cause categories."
+      questions:
+        - "Which defects are client-reported and what is their impact?"
+        - "Are fixes planned within this sprint?"
+        - "Is there a common root cause?"
+  R11:
+    priority: P2
+    version: "1.0"
+    params: {min_overdue_working_days: 1}
+    policy:
+      contact_role: owner
+      respond_within_working_days: 0
+      action: "Follow up with {contact} on the overdue action and get a new committed date."
+      questions:
+        - "What is the current status of this action?"
+        - "What is preventing closure?"
+        - "What is the new committed date?"
+  R12:
+    priority: P3
+    version: "1.0"
+    params: {default_points_per_person: 13, tolerance_pct: 20, scale_by_remaining_days: true, min_remaining_days: 2}
+    policy:
+      contact_role: tech_lead
+      respond_within_working_days: 1
+      action: "Rebalance work with {contact}: {person} holds {open_points} open points vs ~{capacity} capacity."
+      questions:
+        - "Can some of {person}'s items be reassigned?"
+        - "Is {person} also supporting other projects or production issues?"
+  R13:
+    priority: P2
+    version: "1.0"
+    params: {grace_working_days: 1}
+    policy:
+      contact_role: project_lead
+      respond_within_working_days: 0
+      action: "Ask {contact} to update the sprint metrics workbook (or connect Jira) for the current sprint."
+      questions:
+        - "What is the current sprint and its committed scope?"
+        - "When will the sprint metrics sheet be updated?"
+  R14:
+    priority: P4
+    version: "1.0"
+    params: {grace_working_days: 2, max_age_working_days: 20, done_values: ["done", "completed", "yes"]}
+    policy:
+      contact_role: project_lead
+      respond_within_working_days: 2
+      action: "Ask {contact} to complete the data-sanity audit for {sprint}."
+      questions:
+        - "When will the audit for {sprint} be completed?"
+  R15:
+    priority: P3
+    version: "1.1"
+    params: {consecutive_meetings: 3}
+    policy:
+      contact_role: project_lead
+      respond_within_working_days: 1
+      action: "Check with {contact} why {person} has missed {days} standups in a row."
+      questions:
+        - "Is {person} still active on this project, or pulled into other work?"
+        - "Is {person} attending but not being minuted?"
+        - "Is there a time-zone or meeting-time conflict?"
+  R16:
+    # Risk sentences in the latest MOM. Detected by the phrase catalogue below (no AI needed)
+    # and, when an AI model is configured, by the AI too. Every alert quotes the sentence.
+    priority: P3
+    version: "2.0"
+    params:
+      min_severity: medium             # low | medium | high - lower ones only feed R17
+      severity_priority: {high: P2, medium: P3, low: P4}
+      escalate_after_meetings: 3       # same risk on N consecutive standups -> one level higher
+      max_staleness_working_days: 2
+      # ---- Phrase catalogue. Edit freely: add the wording your teams use. -------------------
+      # Matched case-insensitively within one sentence. "*" = up to ~6 words. "re:" = regex.
+      # Categories are checked top to bottom; the first match wins for a sentence.
+      ignore: &mom_ignore
+        - "no blocker"
+        - "no blockers"
+        - "not blocked"
+        - "no impediment"
+        - "no issues"
+        - "no delay"
+        - "re:received (?:the )?(?:necessary |required )?inputs"
+        - "re:^nil\\.?$"
+      signals: &mom_signals
+        technical_blocker:
+          label: Blocked
+          severity: high
+          phrases: ["blocked", "blocker", "on hold", "stuck", "unable to", "not able to",
+                    "cannot proceed", "can't proceed"]
+        environment_access:
+          label: Access / environment issue
+          severity: high
+          phrases: ["no access", "access issue", "access request", "access is pending",
+                    "environment is down", "env is down", "server is down", "vpn issue",
+                    "re:test data (?:is |not )?(?:pending|missing|not available|issue)",
+                    "build is failing", "build failure"]
+        client_dependency:
+          label: Waiting on client / third party
+          severity: high
+          phrases: ["no response", "not responded", "yet to respond", "yet to reply",
+                    "awaiting * response", "waiting for * response", "waiting for * reply",
+                    "waiting for * confirmation", "waiting for * approval",
+                    "waiting for * clarification", "awaiting * clarification",
+                    "re:\\bneeds? [^.;]{0,40}?inputs?\\b", "pending from * client",
+                    "pending with * client", "client has not", "client hasn't"]
+        schedule_slip:
+          label: Delivery slipping
+          severity: high
+          phrases: ["delay", "delayed", "slip", "slipped", "spill over", "spillover",
+                    "carry forward", "carried forward", "moved to next sprint",
+                    "move to next sprint", "will not be able to complete",
+                    "won't be able to complete", "behind schedule", "not completed in this sprint"]
+        requirement_clarity:
+          label: Requirement unclear
+          severity: medium
+          phrases: ["not clear", "unclear", "need more clarity", "clarification", "doubts",
+                    "back and forth", "need to check with", "needs to be discussed",
+                    "further discussion is required", "ac changes", "requirement changed"]
+        quality:
+          label: Quality issue
+          severity: medium
+          phrases: ["production issue", "prod issue", "hotfix", "regression", "reopened",
+                    "escalation", "escalated"]
+        scope_change:
+          label: Scope change
+          severity: medium
+          phrases: ["new requirement", "additional points", "additional requirement",
+                    "additional changes", "scope change", "added to the sprint",
+                    "added to sprint", "change request"]
+        review_wait:
+          label: Waiting for review
+          severity: low
+          phrases: ["waiting for * review", "pending * review", "raised for * review",
+                    "pr has been raised", "pr raised", "pr provided", "under review",
+                    "awaiting review"]
+    policy:
+      contact_role: tech_lead
+      respond_within_working_days: 1
+      action: "Discuss with {contact}: agree an owner and a date to remove this risk; escalate to the client if it is a client dependency."
+      questions:
+        - "What exactly is pending, and from whom?"
+        - "Which committed stories does this affect, and by how much?"
+        - "Has it been escalated? Do we need the client PO or account lead involved?"
+        - "What is the date by which this must be resolved to protect the sprint?"
+  R17:
+    # Trend: the same story keeps appearing in waiting/blocked/review sentences.
+    priority: P2
+    version: "1.0"
+    params:
+      window_meetings: 4               # look at the last N MOMs (missing days are skipped)
+      min_meetings: 3                  # ... and alert if the item is flagged in at least this many
+      critical_remaining_days: 1       # P1 if the item is open and the sprint ends this soon
+      max_staleness_working_days: 2
+      ignore: *mom_ignore
+      signals: *mom_signals
+    policy:
+      contact_role: tech_lead
+      respond_within_working_days: 0
+      action: "Ask {contact} what is holding #{item} and agree a concrete unblock action and date today."
+      questions:
+        - "Why has #{item} been waiting for {days} standups - who exactly are we waiting on?"
+        - "Has the wait been escalated (client, reviewer, PO)?"
+        - "Will #{item} make this sprint? If not, has the client been told?"
+        - "Can someone else pick up the review/clarification to unblock it?"
+
+  # ---------------------------------------------------------------- three-track threshold alerts
+  R18:
+    priority: P2
+    version: "1.0"
+    params: {red_priority: P2, alert_on_amber: false}
+    policy:
+      contact_role: tech_lead
+      respond_within_working_days: 1
+      action: "Review the {value} code review comments for {sprint} with {contact}: recurring themes, coding standards, peer review before PR."
+      questions:
+        - "Which stories collected the most review comments, and why?"
+        - "Are comments about standards (fixable with a checklist) or design (needs earlier review)?"
+        - "Is the internal peer review happening before the PR goes to onsite/client?"
+  R19:
+    priority: P2
+    version: "1.0"
+    params: {red_priority: P1, alert_on_amber: true, amber_priority: P3}
+    policy:
+      contact_role: tech_lead
+      respond_within_working_days: 0
+      action: "Go through the {value} bounced stories with {contact} and the QA lead; agree root causes and a fix-forward plan."
+      questions:
+        - "Why were these stories bounced back - missed ACs, defects or environment?"
+        - "Were acceptance criteria clear before development started?"
+        - "What will change in dev testing / peer testing to stop repeats?"
+  R20:
+    priority: P2
+    version: "1.0"
+    params: {red_priority: P2, alert_on_amber: true, amber_priority: P3}
+    policy:
+      contact_role: tech_lead
+      respond_within_working_days: 1
+      action: "Ask {contact} for an RCA on the quality trend and a containment plan before the next release."
+      questions:
+        - "Which defects reached the client and how did they escape testing?"
+        - "Is the defect / CRC trend linked to a specific module or person?"
+        - "What preventive actions are planned this sprint?"
+  R21:
+    priority: P1
+    version: "1.0"
+    params: {red_priority: P1}
+    policy:
+      contact_role: delivery_manager
+      respond_within_working_days: 0
+      action: "Check sprint coverage with {contact}: {value} people out today - re-plan committed work and inform the client if needed."
+      questions:
+        - "Who is covering the committed stories of the people on leave?"
+        - "Was this leave planned and reflected in sprint capacity?"
+        - "Do we need to inform the client PO of any risk to the sprint goal?"
+  R22:
+    priority: P1
+    version: "1.0"
+    params: {red_priority: P1}
+    policy:
+      contact_role: delivery_manager
+      respond_within_working_days: 0
+      action: "Confirm a backup for {person} today and who takes their reviews/decisions."
+      questions:
+        - "Who is the backup for {person} today?"
+        - "Which approvals, reviews or client calls are blocked without them?"
+        - "When are they back?"
+  R23:
+    priority: P2
+    version: "1.0"
+    params: {red_priority: P2, alert_on_amber: false}
+    policy:
+      contact_role: delivery_manager
+      respond_within_working_days: 1
+      action: "Discuss standup discipline with {contact}: participation is {value}%."
+      questions:
+        - "Who is regularly missing the standup, and why (time zone, other project)?"
+        - "Are updates being shared another way?"
