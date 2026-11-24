@@ -1,7 +1,7 @@
 # Runtime dependencies for Azure App Service (Oryx installs these during deployment).
 # The app runs from source (it locates config/ and alembic/ next to app/), so the package itself
 # is not installed. Keep in sync with [project.dependencies] in pyproject.toml.
-pydantic==2.14.2
+pydantic==2.14.4
 pydantic-settings==2.16.2
 PyYAML==6.0.3
 SQLAlchemy==2.1.6
