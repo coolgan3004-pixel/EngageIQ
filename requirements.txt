@@ -3,7 +3,7 @@
 # is not installed. Keep in sync with [project.dependencies] in pyproject.toml.
 pydantic==2.14.2
 pydantic-settings==2.16.2
-PyYAML==6.0.3
+PyYAML==6.0.4
 SQLAlchemy==2.1.6
 alembic==1.20.1
 openpyxl==3.1.5
