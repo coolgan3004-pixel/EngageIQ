@@ -1,0 +1,78 @@
+name: Deploy to Azure
+
+# Deploys main to the two App Service apps (F1) created by scripts/deploy-azure.ps1, after CI passes.
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write # OIDC sign-in to Azure; no stored Azure secrets
+
+concurrency:
+  group: deploy-azure
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Deploy API and dashboard
+    # Skipped until the repository variables from docs/hosting-azure.md are set.
+    if: >-
+      vars.AZURE_APP_NAME != '' &&
+      (github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success')
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      APP_NAME: ${{ vars.AZURE_APP_NAME }}
+      RESOURCE_GROUP: ${{ vars.AZURE_RESOURCE_GROUP || 'rg-engageiq' }}
+      NEXT_TELEMETRY_DISABLED: "1"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      - name: Build dashboard (standalone)
+        working-directory: web
+        env:
+          NEXT_OUTPUT: standalone
+        run: |
+          npm ci --no-audit --no-fund
+          npm run build
+
+      - name: Package
+        run: |
+          python scripts/make_zip.py api "$RUNNER_TEMP/api.zip"
+          python scripts/make_zip.py web "$RUNNER_TEMP/web.zip"
+
+      - uses: azure/login@v2
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Deploy API
+        run: az webapp deploy -g "$RESOURCE_GROUP" -n "$APP_NAME-api" --src-path "$RUNNER_TEMP/api.zip" --type zip -o none
+
+      - name: Deploy dashboard
+        run: az webapp deploy -g "$RESOURCE_GROUP" -n "$APP_NAME" --src-path "$RUNNER_TEMP/web.zip" --type zip -o none
+
+      - name: Health check
+        run: |
+          for i in $(seq 1 12); do
+            if curl -fsS "https://$APP_NAME-api.azurewebsites.net/api/health"; then echo; exit 0; fi
+            sleep 10
+          done
+          echo "API did not become healthy" && exit 1

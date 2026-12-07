@@ -56,6 +56,36 @@ Re-run the same command after any code change. Options:
 - `-ResourceGroup`, `-Location`, `-AllowedDomains`.
 - `-Sku B1`: no sleep, and the scheduler becomes possible.
 
+### Automatic deploys from GitHub (optional)
+
+After the first run of the script, `.github/workflows/deploy-azure.yml` can redeploy on every push
+to `main` once CI passes. It signs in to Azure with GitHub OIDC, so no Azure password or publish
+profile is stored in GitHub. One-time setup, from PowerShell after `az login`:
+
+```powershell
+$repo = "coolgan3004-pixel/EngageIQ"          # owner/name on GitHub
+$rg = "rg-engageiq"
+$sub = az account show --query id -o tsv
+$tenant = az account show --query tenantId -o tsv
+$clientId = az ad app create --display-name "engageiq-github-deploy" --query appId -o tsv
+az ad sp create --id $clientId -o none
+az role assignment create --assignee $clientId --role "Website Contributor" `
+    --scope "/subscriptions/$sub/resourceGroups/$rg" -o none
+@{ name = "github-main"; issuer = "https://token.actions.githubusercontent.com";
+   subject = "repo:${repo}:ref:refs/heads/main"; audiences = @("api://AzureADTokenExchange") } |
+    ConvertTo-Json | Set-Content "$env:TEMP\fic.json"
+az ad app federated-credential create --id $clientId --parameters "@$env:TEMP\fic.json" -o none
+"AZURE_CLIENT_ID=$clientId"; "AZURE_TENANT_ID=$tenant"; "AZURE_SUBSCRIPTION_ID=$sub"
+```
+
+On GitHub, open **Settings → Secrets and variables → Actions → Variables** and add
+`AZURE_CLIENT_ID`, `AZURE_TENANT_ID`, `AZURE_SUBSCRIPTION_ID` (printed above) and `AZURE_APP_NAME`
+(the `-AppName` you used). These are identifiers, not secrets. Then run **Actions → Deploy to
+Azure → Run workflow**, or just push to `main`. The workflow deploys code only; app settings and
+secrets stay as the script set them. Until `AZURE_APP_NAME` is set, the workflow is skipped.
+
+If your organisation doesn't allow you to create app registrations, keep using the script to deploy.
+
 ## 2. First sign-in and giving access
 
 1. Open `https://<AppName>.azurewebsites.net` and sign in with your e-mail and the admin password
