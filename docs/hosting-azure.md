@@ -19,7 +19,18 @@ Browser ──HTTPS──▶ <name>.azurewebsites.net (Next.js dashboard)  ─�
 
 ## 1. Deploy (and later redeploy) with one script
 
-Install the Azure CLI once and sign in with the account that owns the subscription:
+**Easiest: Azure Cloud Shell (nothing to install).** In the Azure Portal click the **Cloud Shell**
+icon (`>_`, top bar), choose **Bash**, then:
+
+```bash
+git clone https://github.com/coolgan3004-pixel/EngageIQ.git engageiq && cd engageiq
+bash scripts/deploy-azure.sh engageiq-gp admin@relevantz.com
+```
+
+To redeploy later: `cd engageiq && git pull && bash scripts/deploy-azure.sh engageiq-gp admin@relevantz.com`.
+The Bash script does the same as the PowerShell script below.
+
+**Or from a Windows PC.** Install the Azure CLI once and sign in with the account that owns the subscription:
 
 ```powershell
 winget install Microsoft.AzureCLI

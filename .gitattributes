@@ -1,5 +1,6 @@
 # Normalise line endings in the repository (LF); Windows checkouts may still use CRLF locally.
 * text=auto
+*.sh text eol=lf
 
 # Binary files - never touch.
 *.xlsx binary
