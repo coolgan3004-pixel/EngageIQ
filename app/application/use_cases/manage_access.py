@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
@@ -20,6 +21,7 @@ from app.domain.access import (
 )
 
 _LOGIN_TOUCH_INTERVAL = timedelta(minutes=10)
+_EMAIL = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 
 
 @dataclass(frozen=True)
@@ -104,6 +106,22 @@ class AccessService:
         self._repo.audit(principal.email, "access_requested", principal.email, request.note)
         return request
 
+    def request_access_by_email(self, email: str, display_name: str | None,
+                                note: str | None = None) -> AccessRequest | None:
+        """Someone who cannot sign in yet asks for access from the sign-in page.
+        Returns the new request, or None when there is nothing new (already has access or is pending)."""
+        email = normalize_email(email)
+        if not _EMAIL.match(email) or not domain_allowed(email, self._domains):
+            raise AccessRuleViolation(
+                f"Use your organisation e-mail ({', '.join('@' + d for d in sorted(self._domains))}).")
+        if email in self._admins:
+            return None
+        user = self._repo.get_user_by_email(email)
+        if (user is not None and user.active) or self._repo.pending_request(email) is not None:
+            return None
+        name = (display_name or "").strip()[:200] or None
+        return self.request_access(Principal(email, name, None, "none"), note)
+
     # ------------------------------------------------------------ admin
     def list_users(self) -> list[UserView]:
         rows = {u.email: u for u in self._repo.list_users()}
@@ -130,6 +148,12 @@ class AccessService:
 
     def get_user(self, user_id: int) -> AppUser:
         return self._user(user_id)
+
+    def get_pending_request(self, request_id: int) -> AccessRequest:
+        return self._request(request_id)
+
+    def has_account(self, email: str) -> bool:
+        return self._repo.get_user_by_email(normalize_email(email)) is not None
 
     def add_user(self, actor: Principal, email: str, role: Role, display_name: str | None = None) -> AppUser:
         self._require_admin(actor)

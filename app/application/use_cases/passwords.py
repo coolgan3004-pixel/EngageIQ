@@ -141,6 +141,8 @@ class PasswordService:
         principal = self._access.resolve(email, None)
         if not principal.has_access:
             self._repo.add_attempt(email, client_ip, False, now)
+            if self._access.pending_request(principal) is not None:
+                raise AccessDenied("Your access request is waiting for an admin's approval.")
             raise AccessDenied("Your EngageIQ access is disabled - contact your EngageIQ admin.")
         self._repo.record_success(email)
         self._repo.add_attempt(email, client_ip, True, now)
@@ -219,6 +221,12 @@ class PasswordService:
 
     def forget(self, email: str) -> None:
         self._repo.delete(email)
+
+    def set_for_request(self, email: str, password: str) -> None:
+        """The requester's own password; it works once an admin approves the request."""
+        if self._repo.get(email) is None:
+            self._repo.set_password(normalize_email(email), self._hasher.hash(password), must_change=False,
+                                    at=self._stamp())
 
     def statuses(self) -> dict[str, PasswordStatus]:
         now = self._now()

@@ -139,8 +139,9 @@ export function AdminView({ initial }: { initial: AdminAccess }) {
         Users &amp; access
       </Text>
       <Caption1 className="muted">
-        People sign in with their work e-mail ({domains}) and a password. When you add someone you get a temporary password to
-        send them (e.g. in a Teams chat); they choose their own at first sign-in. Forgotten passwords: use Reset password.
+        People sign in with their work e-mail ({domains}) and a password. New people request access on the sign-in page with
+        their own password; approve or deny them below and pick their role (any role, including Admin, can be changed later).
+        When you add someone yourself you get a temporary password to send them; they choose their own at first sign-in.
       </Caption1>
 
       {(error || notice) && (
@@ -211,7 +212,7 @@ export function AdminView({ initial }: { initial: AdminAccess }) {
                         disabled={busy !== null}
                         onClick={() =>
                           call(`r${r.id}`, "POST", `access-requests/${r.id}/approve`, { role: approveRole[r.id] ?? "viewer" },
-                            `${r.email} approved.`)
+                            `${r.email} approved - they can now sign in with the password they chose.`)
                         }
                       >
                         Approve

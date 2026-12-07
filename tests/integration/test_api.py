@@ -248,6 +248,42 @@ def test_unknown_user_can_request_access_and_admin_approves(client: TestClient) 
     assert client.get("/api/admin/access", headers=viewer).status_code == 403
 
 
+def test_public_request_with_own_password_then_admin_approves(client: TestClient) -> None:
+    newbie = "public.person@relevantz.com"
+    pw = "Chosen password 7"
+    key = {"X-API-Key": KEY, "X-Client-IP": "10.1.2.3"}
+    body = {"email": newbie, "password": pw, "name": "Public Person", "note": "QA lead"}
+    assert client.post("/api/access-requests/public", json=body).status_code == 401  # API key required
+    assert client.post("/api/access-requests/public", headers=key,
+                       json={**body, "password": "short1"}).status_code == 422
+    assert client.post("/api/access-requests/public", headers=key, json=body).json() == {"status": "received"}
+    # a second request for the same address must not replace the chosen password
+    client.post("/api/access-requests/public", headers=key, json={**body, "password": "Attacker pass 99"})
+    assert client.post("/api/access-requests/public", headers=key,
+                       json={"email": "x@gmail.com", "password": pw}).status_code == 422
+
+    login = {"email": newbie, "password": pw}
+    waiting = client.post("/api/auth/login", headers={"X-API-Key": KEY}, json=login)
+    assert waiting.status_code == 403 and "waiting" in waiting.json()["detail"]
+    assert client.get("/api/me", headers=AUTH).json()["pending_requests"] == 1
+
+    [request] = client.get("/api/admin/access", headers=AUTH).json()["requests"]
+    state = client.post(f"/api/admin/access-requests/{request['id']}/approve", headers=AUTH,
+                        json={"role": "admin"}).json()
+    assert state["temporary_password"] is None  # they already chose their own
+    ok = client.post("/api/auth/login", headers={"X-API-Key": KEY}, json=login).json()
+    assert ok["must_change_password"] is False
+    new_admin = _as(newbie, since=ok["session_since"])
+    assert client.get("/api/me", headers=new_admin).json()["role"] == "admin"
+    assert client.get("/api/admin/access", headers=new_admin).status_code == 200
+
+    client.post("/api/access-requests/public", headers=key, json={"email": "other@relevantz.com", "password": pw})
+    [request] = client.get("/api/admin/access", headers=AUTH).json()["requests"]
+    client.post(f"/api/admin/access-requests/{request['id']}/deny", headers=AUTH, json={"note": "Not on MSB"})
+    denied = client.post("/api/auth/login", headers={"X-API-Key": KEY}, json={"email": "other@relevantz.com", "password": pw})
+    assert denied.status_code == 401  # their password was discarded with the request
+
+
 def test_manager_and_admin_permissions(client: TestClient) -> None:
     manager = "lead@relevantz.com"
     state = client.post("/api/admin/users", headers=AUTH, json={"email": "Lead@Relevantz.com", "role": "manager"})

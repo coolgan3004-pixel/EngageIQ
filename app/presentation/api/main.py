@@ -11,7 +11,8 @@ from __future__ import annotations
 import hmac
 import tempfile
 import threading
-from collections import Counter
+import time
+from collections import Counter, deque
 from collections.abc import Callable
 from dataclasses import asdict, replace
 from datetime import date, timedelta
@@ -20,7 +21,7 @@ from pathlib import Path
 from typing import Annotated, Any
 
 from fastapi import Depends, FastAPI, File, Header, HTTPException, Request, UploadFile, status
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from app.application.dto import SyncRunResult
 from app.application.use_cases.manage_access import UserView
@@ -302,6 +303,7 @@ def _principal_json(p: Principal, c: Container) -> dict[str, Any]:
         "must_change_password": p.must_change_password,
         "role_label": ROLE_LABELS[p.role] if p.role else None, "source": p.source, "has_access": p.has_access,
         "pending_request": None if pending is None else {"requested_at": pending.requested_at},
+        "pending_requests": len(c.access.list_requests("pending")) if p.can(Role.ADMIN) else 0,
         "allowed_domains": sorted(c.access.allowed_domains),
     }
 
@@ -319,6 +321,46 @@ def me(user: CurrentUser, c: Container = Depends(get_container)) -> dict[str, An
 def request_access(user: CurrentUser, body: AccessRequestIn, c: Container = Depends(get_container)) -> dict[str, Any]:
     c.access.request_access(user, body.note)
     return _principal_json(user, c)
+
+
+class PublicAccessRequestIn(BaseModel):
+    email: str = Field(max_length=254)
+    password: str = Field(max_length=128)
+    name: str | None = Field(default=None, max_length=200)
+    note: str | None = Field(default=None, max_length=500)
+
+
+_PUBLIC_REQUESTS_PER_HOUR = 10
+_public_requests: dict[str, deque[float]] = {}
+_public_requests_lock = threading.Lock()
+
+
+def _public_request_allowed(client_ip: str) -> bool:
+    now = time.monotonic()
+    with _public_requests_lock:
+        recent = _public_requests.setdefault(client_ip, deque())
+        while recent and now - recent[0] > 3600:
+            recent.popleft()
+        if len(recent) >= _PUBLIC_REQUESTS_PER_HOUR:
+            return False
+        recent.append(now)
+        return True
+
+
+@app.post("/api/access-requests/public", dependencies=[Auth])
+def request_access_public(body: PublicAccessRequestIn, c: Container = Depends(get_container),
+                          client_ip: Annotated[str | None, Header(alias="X-Client-IP")] = None) -> dict[str, Any]:
+    """From the sign-in page (API key only). The same answer whether or not the person already has access."""
+    if not _public_request_allowed((client_ip or "").strip()[:64] or "unknown"):
+        raise HTTPException(status.HTTP_429_TOO_MANY_REQUESTS, "Too many requests from this network - try again later.")
+    try:
+        c.passwords.check_policy(body.email, body.password)
+    except PasswordPolicyError as exc:
+        raise HTTPException(422, str(exc)) from exc
+    request = _admin_call(lambda: c.access.request_access_by_email(body.email, body.name, body.note))
+    if request is not None:
+        c.passwords.set_for_request(request.email, body.password)
+    return {"status": "received"}
 
 
 class NewUserIn(BaseModel):
@@ -417,7 +459,10 @@ def admin_approve(user: Admin, request_id: int, body: ApproveIn,
 
 @app.post("/api/admin/access-requests/{request_id}/deny")
 def admin_deny(user: Admin, request_id: int, body: DenyIn, c: Container = Depends(get_container)) -> dict[str, Any]:
+    request = _admin_call(lambda: c.access.get_pending_request(request_id))
     _admin_call(lambda: c.access.deny(user, request_id, body.note))
+    if not c.access.has_account(request.email):
+        c.passwords.forget(request.email)  # the password chosen with the request
     return _admin_state(c)
 
 

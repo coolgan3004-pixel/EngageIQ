@@ -121,6 +121,11 @@ export function AppHeader({ me }: { me: Me }) {
                 }}
               >
                 {n.label}
+                {n.href === "/admin" && me.pending_requests > 0 && (
+                  <Badge size="small" color="danger" style={{ marginLeft: 6 }} title="Access requests waiting">
+                    {me.pending_requests}
+                  </Badge>
+                )}
               </Button>
             </Link>
           );

@@ -67,6 +67,10 @@ use EngageIQ in **Users & access**.
 - **First admin:** `ENGAGEIQ_ADMIN_EMAILS` plus `ENGAGEIQ_ADMIN_PASSWORD_HASH` (create it with
   `python scripts/hash_password.py`). These admins can't be changed or removed in the UI. Setting a
   new hash resets a forgotten admin password.
+- **Requesting access:** anyone with an allowed e-mail can click **Request access** on the sign-in
+  page and choose their password. Admins see waiting requests (with a count badge on **Users &
+  access**) and approve them with a role, or deny them. After approval the person signs in with the
+  password they chose; a denied request's password is discarded. Admins can make any user an admin.
 - **Adding people:** an admin adds the e-mail with a role and gets a **temporary password**, shown
   once, to send privately (for example in Teams). At first sign-in the person must choose their own.
 - **Forgotten password:** an admin uses **Reset password**, which issues a new temporary password and

@@ -252,6 +252,8 @@ export interface Me {
   has_access: boolean;
   must_change_password: boolean;
   pending_request: null | { requested_at: string };
+  /** Admins only: access requests waiting for a decision. */
+  pending_requests: number;
   allowed_domains: string[];
 }
 

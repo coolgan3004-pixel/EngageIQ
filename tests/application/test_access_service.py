@@ -102,3 +102,17 @@ def test_only_admins_manage_access_and_requests_flow(repo: SqlAccessRepository) 
     assert svc.resolve("n@relevantz.com", None).role is Role.MANAGER
     actions = [a.action for a in svc.audit_log()]
     assert actions[:2] == ["access_granted", "access_requested"] and "access_denied" in actions
+
+
+def test_public_request_by_email(repo: SqlAccessRepository) -> None:
+    svc = service(repo)
+    first = svc.request_access_by_email(" New@Relevantz.com ", " New Person ", "DM for MSB")
+    assert first is not None and first.email == "new@relevantz.com" and first.display_name == "New Person"
+    assert svc.request_access_by_email("new@relevantz.com", None) is None  # already pending: no second e-mail
+    assert svc.request_access_by_email("boot@relevantz.com", None) is None  # bootstrap admin
+    admin = svc.resolve("boot@relevantz.com", None)
+    svc.approve(admin, first.id or 0, Role.VIEWER)
+    assert svc.request_access_by_email("new@relevantz.com", None) is None  # has access now
+    for bad in ("x@gmail.com", "not an email@relevantz.com", "nobody"):
+        with pytest.raises(AccessRuleViolation):
+            svc.request_access_by_email(bad, None)
