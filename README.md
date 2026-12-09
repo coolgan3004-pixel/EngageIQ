@@ -22,27 +22,42 @@ remaining weights are scaled up to 100%.
 
 ## Quick start (Windows)
 
+**One command to set up and run locally with password login:**
+
 ```powershell
 git clone https://github.com/coolgan3004-pixel/EngageIQ.git engageiq
 cd engageiq
 python -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -e ".[dev]"
-copy .env.example .env      # set ENGAGEIQ_API_KEY, ENGAGEIQ_IDENTITY_SECRET, ENGAGEIQ_ADMIN_EMAILS
-
-# Dashboard (Next.js + Fluent UI)
-cd web
-copy .env.local.example .env.local   # same API key + identity secret; AUTH_MODE=local on a laptop
-npm install
-npm run build
-cd ..
-.\scripts\start.ps1                  # API on :8000, dashboard on http://localhost:3000
-
-# Daily monitoring: Mon-Fri 07:30 refresh via Windows Task Scheduler
-.\scripts\register_daily_task.ps1 -Time 07:30
+.\scripts\setup-local.ps1
 ```
 
-Open http://localhost:3000, sign in, then go to **Settings → Data source** and either choose the
-OneDrive folder or upload a ZIP (see below). The first analysis runs immediately.
+The script asks you to choose an admin password, creates all secrets and config files, builds the
+dashboard, and starts both the API (port 8000) and dashboard (http://localhost:3000).
+
+**What you need:**
+- Python 3.12+ (from python.org or Microsoft Store)
+- Node.js 20+ (from nodejs.org)
+- Git
+
+**To rerun the setup later** (for example, to reset the admin password):
+```powershell
+Remove-Item .env, web\.env.local
+.\scripts\setup-local.ps1
+```
+
+**For development with live reload** instead of running the full app:
+```powershell
+.\scripts\setup-local.ps1 -NoStart
+.\scripts\start.ps1 -Dev
+```
+
+Then open http://localhost:3000, sign in with your e-mail and password, and go to **Settings → Data source** to choose your OneDrive folder or upload a ZIP. The first analysis runs immediately.
+
+**Daily monitoring:** Mon-Fri 07:30 refresh via Windows Task Scheduler:
+```powershell
+.\scripts\register_daily_task.ps1 -Time 07:30
+```
 
 Instead of Task Scheduler you can run `python -m app.worker.scheduler`, an APScheduler process
 that uses `ENGAGEIQ_SYNC_CRON`. The **Refresh** buttons in the dashboard trigger the same refresh
@@ -50,6 +65,8 @@ on demand. `python -m app.worker.run_sync` runs it once from the command line.
 
 **Backtesting:** set `ENGAGEIQ_TODAY=2026-10-20` in `.env` and refresh again to see the
 dashboard as it would have looked on that date. The UI flags the simulated date.
+
+**Resetting the admin password locally:** re-run `.\scripts\setup-local.ps1` and choose a new one.
 
 ## Sign-in and access
 
@@ -84,11 +101,13 @@ use EngageIQ in **Users & access**.
 - **Enforcement:** roles are enforced by the API. The dashboard passes the signed-in user as a
   2-minute token signed with `ENGAGEIQ_IDENTITY_SECRET`, and hiding buttons is only a convenience.
 
-**Local mode (this laptop):** with `AUTH_MODE=local` in `web/.env.local` and
+**Local mode (this laptop):** ~~with `AUTH_MODE=local` in `web/.env.local` and
 `ENGAGEIQ_ALLOW_LOCAL_IDENTITY=true` in `.env`, there is no sign-in. Whoever opens the dashboard is
 the local admin, and the header shows a **Local mode** badge. Never host it like this. To use
 passwords locally, set `AUTH_MODE=password`, `ENGAGEIQ_ALLOW_LOCAL_IDENTITY=false`, your e-mail in
-`ENGAGEIQ_ADMIN_EMAILS` and a hash in `ENGAGEIQ_ADMIN_PASSWORD_HASH`.
+`ENGAGEIQ_ADMIN_EMAILS` and a hash in `ENGAGEIQ_ADMIN_PASSWORD_HASH`.~~ The setup script above
+uses password mode locally, so you sign in with your e-mail and password everywhere — local and
+production behave the same way.
 
 **Hosting on your own Azure App Service (free F1):** run `.\scripts\deploy-azure.ps1`. It asks for
 your admin password. See [docs/hosting-azure.md](docs/hosting-azure.md).
