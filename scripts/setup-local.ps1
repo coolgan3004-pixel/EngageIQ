@@ -18,12 +18,26 @@ $python = Join-Path $root ".venv\Scripts\python.exe"
 
 function Step($text) { Write-Host "`n==> $text" -ForegroundColor Cyan }
 function Info($text) { Write-Host "    $text" -ForegroundColor Gray }
+function Warn($text) { Write-Host "    $text" -ForegroundColor Yellow }
 
 # Validate email format for non-localhost
 if ($Email -ne "admin@localhost" -and $Email -notmatch '^[^@\s]+@[^@\s]+\.[^@\s]+$') {
     Write-Error "Invalid email format: $Email"
     exit 1
 }
+
+# Kill any running npm/node/python processes from this repo
+$repoPath = $root
+Get-Process | Where-Object { $_.ProcessName -in @('node', 'npm', 'python', 'uvicorn') } | ForEach-Object {
+    try {
+        $cmdline = $_.CommandLine
+        if ($cmdline -and $cmdline -match [regex]::Escape($repoPath)) {
+            Warn "Stopping $($_.ProcessName) (PID $($_.Id))"
+            Stop-Process -Id $_.Id -Force -ErrorAction SilentlyContinue
+        }
+    } catch { }
+}
+Start-Sleep 1
 
 Step "Check prerequisites"
 if (-not (Test-Path $python)) {
