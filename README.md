@@ -35,6 +35,13 @@ python -m venv .venv
 The script asks you to choose an admin password, creates all secrets and config files, builds the
 dashboard, and starts both the API (port 8000) and dashboard (http://localhost:3000).
 
+**Default admin email:** `admin@relevantz.com` (you'll be prompted for the password)
+
+**To use a different email:**
+```powershell
+.\scripts\setup-local.ps1 -Email your.name@relevantz.com
+```
+
 **What you need:**
 - Python 3.12+ (from python.org or Microsoft Store)
 - Node.js 20+ (from nodejs.org)

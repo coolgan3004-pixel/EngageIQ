@@ -9,7 +9,7 @@
   .\scripts\setup-local.ps1 -Email your.name@relevantz.com -NoStart
 #>
 param(
-    [string]$Email = "admin@localhost",
+    [string]$Email = "admin@relevantz.com",
     [switch]$NoStart
 )
 $ErrorActionPreference = "Stop"
@@ -21,8 +21,8 @@ function Info($text) { Write-Host "    $text" -ForegroundColor Gray }
 function Warn($text) { Write-Host "    $text" -ForegroundColor Yellow }
 
 # Validate email format for non-localhost
-if ($Email -ne "admin@localhost" -and $Email -notmatch '^[^@\s]+@[^@\s]+\.[^@\s]+$') {
-    Write-Error "Invalid email format: $Email"
+if ($Email -notmatch '^[^@\s]+@[^@\s]+\.[^@\s]+$') {
+    Write-Error "Invalid email format: $Email (must be name@domain.com)"
     exit 1
 }
 
