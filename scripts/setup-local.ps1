@@ -1,4 +1,4 @@
-param([string]$Email = "admin@relevantz.com", [switch]$NoStart)
+param([string]$Email = "admin@relevantz.com", [switch]$NoStart, [switch]$Fresh)
 $ErrorActionPreference = "Stop"
 $root = Split-Path -Parent $PSScriptRoot
 $python = Join-Path $root ".venv\Scripts\python.exe"
@@ -6,6 +6,13 @@ $python = Join-Path $root ".venv\Scripts\python.exe"
 function Step($text) { Write-Host "`n==> $text" -ForegroundColor Cyan }
 function Info($text) { Write-Host "    $text" -ForegroundColor Gray }
 function Warn($text) { Write-Host "    $text" -ForegroundColor Yellow }
+
+if ($Fresh) {
+    Step "Clean start - removing old database and config"
+    Remove-Item (Join-Path $root "data\database\engageiq.db*") -Force -ErrorAction SilentlyContinue
+    Remove-Item (Join-Path $root ".env"), (Join-Path $root "web\.env.local") -Force -ErrorAction SilentlyContinue
+    Info "Cleaned"
+}
 
 if ($Email -notmatch '^[^@\s]+@[^@\s]+\.[^@\s]+$') {
     Write-Error "Invalid email: $Email"
