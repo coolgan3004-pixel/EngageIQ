@@ -1,7 +1,4 @@
-param(
-    [string]$Email = "admin@relevantz.com",
-    [switch]$NoStart
-)
+param([string]$Email = "admin@relevantz.com", [switch]$NoStart)
 $ErrorActionPreference = "Stop"
 $root = Split-Path -Parent $PSScriptRoot
 $python = Join-Path $root ".venv\Scripts\python.exe"
@@ -15,13 +12,13 @@ if ($Email -notmatch '^[^@\s]+@[^@\s]+\.[^@\s]+$') {
     exit 1
 }
 
-Get-Process | Where-Object { $_.ProcessName -in @('node', 'npm', 'python', 'uvicorn') } | ForEach-Object {
+Get-Process | Where-Object { $_.ProcessName -in @('node','npm','python','uvicorn') } | ForEach-Object {
     try {
         if ($_.CommandLine -and $_.CommandLine -match [regex]::Escape($root)) {
             Warn "Stopping $($_.ProcessName)"
             Stop-Process -Id $_.Id -Force -ErrorAction SilentlyContinue
         }
-    } catch { }
+    } catch {}
 }
 Start-Sleep 1
 
@@ -39,7 +36,7 @@ Info "npm: $(npm -v)"
 
 function GetPassword {
     while ($true) {
-        $pw1 = Read-Host "Password for $Email (10+ chars, letters and numbers)" -AsSecureString
+        $pw1 = Read-Host "Password for $Email (10+ chars with letters and numbers)" -AsSecureString
         $pw2 = Read-Host "Repeat" -AsSecureString
         $p1 = [Runtime.InteropServices.Marshal]::PtrToStringBSTR([Runtime.InteropServices.Marshal]::SecureStringToBSTR($pw1))
         $p2 = [Runtime.InteropServices.Marshal]::PtrToStringBSTR([Runtime.InteropServices.Marshal]::SecureStringToBSTR($pw2))
@@ -53,7 +50,8 @@ function GetPassword {
         }
         $OutputEncoding = New-Object System.Text.UTF8Encoding($false)
         $hash = $p1 | & $python -X utf8 (Join-Path $root "scripts\hash_password.py") --stdin
-        $p1 = $null; $p2 = $null
+        $p1 = $null
+        $p2 = $null
         return $hash.Trim()
     }
 }
@@ -66,29 +64,29 @@ Info "Generated"
 
 Step ".env (API)"
 $hash = GetPassword
-$env_content = @"
-ENGAGEIQ_API_KEY=$apiKey
-ENGAGEIQ_IDENTITY_SECRET=$identity
-ENGAGEIQ_ALLOW_LOCAL_IDENTITY=false
-ENGAGEIQ_ADMIN_EMAILS=$Email
-ENGAGEIQ_ADMIN_PASSWORD_HASH='$hash'
-ENGAGEIQ_ALLOWED_DOMAINS=relevantz.com
-"@
-Set-Content (Join-Path $root ".env") $env_content
+$lines = @(
+    "ENGAGEIQ_API_KEY=$apiKey",
+    "ENGAGEIQ_IDENTITY_SECRET=$identity",
+    "ENGAGEIQ_ALLOW_LOCAL_IDENTITY=false",
+    "ENGAGEIQ_ADMIN_EMAILS=$Email",
+    "ENGAGEIQ_ADMIN_PASSWORD_HASH='$hash'",
+    "ENGAGEIQ_ALLOWED_DOMAINS=relevantz.com"
+)
+Set-Content (Join-Path $root ".env") $lines
 Info "Created"
 
 Step "web/.env.local (Dashboard)"
-$web_env = @"
-ENGAGEIQ_API_URL=http://127.0.0.1:8000
-ENGAGEIQ_API_KEY=$apiKey
-ENGAGEIQ_IDENTITY_SECRET=$identity
-AUTH_MODE=password
-AUTH_SECRET=$session
-AUTH_URL=http://localhost:3000
-AUTH_ALLOWED_DOMAINS=relevantz.com
-AUTH_SESSION_HOURS=8
-"@
-Set-Content (Join-Path $root "web\.env.local") $web_env
+$lines = @(
+    "ENGAGEIQ_API_URL=http://127.0.0.1:8000",
+    "ENGAGEIQ_API_KEY=$apiKey",
+    "ENGAGEIQ_IDENTITY_SECRET=$identity",
+    "AUTH_MODE=password",
+    "AUTH_SECRET=$session",
+    "AUTH_URL=http://localhost:3000",
+    "AUTH_ALLOWED_DOMAINS=relevantz.com",
+    "AUTH_SESSION_HOURS=8"
+)
+Set-Content (Join-Path $root "web\.env.local") $lines
 Info "Created"
 
 Step "npm packages"
@@ -127,9 +125,10 @@ if ($NoStart) {
 } else {
     Step "Start"
     & $python -m app.worker.run_sync
-    Start-Process -FilePath $python -ArgumentList "-m", "uvicorn", "app.presentation.api.main:app", "--host", "127.0.0.1", "--port", "8000" -WorkingDirectory $root
-    Start-Process -FilePath "npm.cmd" -ArgumentList "run", "start" -WorkingDirectory (Join-Path $root "web")
-    Write-Host "`n✓ Running!" -ForegroundColor Green
-    Write-Host "  http://localhost:3000" -ForegroundColor Green
-    Write-Host "  Sign in: $Email" -ForegroundColor Green
+    Start-Process -FilePath $python -ArgumentList "-m","uvicorn","app.presentation.api.main:app","--host","127.0.0.1","--port","8000" -WorkingDirectory $root
+    Start-Process -FilePath "npm.cmd" -ArgumentList "run","start" -WorkingDirectory (Join-Path $root "web")
+    Write-Host "`n" -ForegroundColor Green
+    Write-Host "Setup complete!" -ForegroundColor Green
+    Write-Host "http://localhost:3000" -ForegroundColor Green
+    Write-Host "Email: $Email" -ForegroundColor Green
 }
