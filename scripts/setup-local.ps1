@@ -20,7 +20,7 @@ function Step($text) { Write-Host "`n==> $text" -ForegroundColor Cyan }
 function Info($text) { Write-Host "    $text" -ForegroundColor Gray }
 function Warn($text) { Write-Host "    $text" -ForegroundColor Yellow }
 
-# Validate email format for non-localhost
+# Validate email format
 if ($Email -notmatch '^[^@\s]+@[^@\s]+\.[^@\s]+$') {
     Write-Error "Invalid email format: $Email (must be name@domain.com)"
     exit 1
@@ -114,7 +114,9 @@ try {
         if ($LASTEXITCODE -ne 0) { throw "npm ci failed" }
         Info "npm packages installed"
     }
-} finally { Pop-Location }
+} finally { 
+    Pop-Location
+}
 
 Step "Build dashboard (standalone)"
 Push-Location (Join-Path $root "web")
@@ -131,7 +133,9 @@ try {
     Remove-Item Env:NEXT_OUTPUT -ErrorAction SilentlyContinue
     Remove-Item Env:NEXT_TELEMETRY_DISABLED -ErrorAction SilentlyContinue
     Info "Dashboard built successfully"
-} finally { Pop-Location }
+} finally { 
+    Pop-Location
+}
 
 if (-not $NoStart) {
     Step "Starting EngageIQ"
