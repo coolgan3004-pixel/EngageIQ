@@ -106,9 +106,13 @@ Info "web/.env.local created"
 Step "Install npm packages"
 Push-Location (Join-Path $root "web")
 try {
-    npm ci --no-audit --no-fund
+    if (-not (Test-Path "node_modules")) {
+        npm ci --no-audit --no-fund
+        Info "npm packages installed"
+    } else {
+        Info "npm packages already installed (skipping)"
+    }
 } finally { Pop-Location }
-Info "npm packages installed"
 
 Step "Build dashboard (standalone)"
 Push-Location (Join-Path $root "web")
