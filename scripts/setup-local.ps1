@@ -106,11 +106,13 @@ Info "web/.env.local created"
 Step "Install npm packages"
 Push-Location (Join-Path $root "web")
 try {
-    if (-not (Test-Path "node_modules")) {
-        npm ci --no-audit --no-fund
-        Info "npm packages installed"
-    } else {
+    if ((Test-Path "node_modules\.bin\next.cmd") -or (Test-Path "node_modules\.bin\next")) {
         Info "npm packages already installed (skipping)"
+    } else {
+        Info "Installing npm packages (this may take 1-3 minutes)..."
+        npm ci --no-audit --no-fund
+        if ($LASTEXITCODE -ne 0) { throw "npm ci failed" }
+        Info "npm packages installed"
     }
 } finally { Pop-Location }
 
@@ -119,12 +121,17 @@ Push-Location (Join-Path $root "web")
 try {
     $env:NEXT_OUTPUT = "standalone"
     $env:NEXT_TELEMETRY_DISABLED = "1"
-    npm run build
-    if ($LASTEXITCODE -ne 0) { throw "npm run build failed" }
+    Info "Building Next.js (this may take 1-2 minutes)..."
+    npm run build 2>&1 | Tee-Object -Variable buildOutput | Select-String -Pattern "✓|error|Error"
+    if ($LASTEXITCODE -ne 0) {
+        Write-Host "`nBuild failed. Full output:" -ForegroundColor Red
+        $buildOutput | Write-Host
+        throw "npm run build failed with exit code $LASTEXITCODE"
+    }
     Remove-Item Env:NEXT_OUTPUT -ErrorAction SilentlyContinue
     Remove-Item Env:NEXT_TELEMETRY_DISABLED -ErrorAction SilentlyContinue
+    Info "Dashboard built successfully"
 } finally { Pop-Location }
-Info "Dashboard built"
 
 if (-not $NoStart) {
     Step "Starting EngageIQ"
