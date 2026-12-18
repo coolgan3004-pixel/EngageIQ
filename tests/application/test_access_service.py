@@ -13,7 +13,7 @@ from app.infrastructure.persistence.database import create_db_engine, create_sch
 
 NOW = datetime(2026, 11, 9, 10, 0, tzinfo=timezone.utc)
 
-
+# //comment test
 @pytest.fixture()
 def repo() -> Iterator[SqlAccessRepository]:
     engine = create_db_engine("sqlite://")
